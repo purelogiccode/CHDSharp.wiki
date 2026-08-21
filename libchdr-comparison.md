@@ -27,7 +27,7 @@ CHDSharp vs the two other independent CHD implementations ([chd-rs 0.3.4](https:
 | Metadata read | ✅ | ✅ | ✅ | ✅ | ✅ `chd_get_metadata` |
 | **Writing** | | | | | |
 | Write V5 | ✅ (encoder) | ❌ read-only | ✅ | ✅ (reference) | ❌ read-only |
-| All 10 codecs (encode) | ✅ | ❌ | ✅ | ✅ | ❌ |
+| All 10 codecs (encode) | 🟡 9 of 10 (`avhu` decode-only; chdman produces it only via `createld`, deliberately skipped) | ❌ | ✅ | ✅ | ❌ |
 | Uncompressed CHD (`-c none`) | ✅ byte-exact with chdman | 🟡 decode only | 🟡 core supports, CLI rejects | ✅ | 🟡 decode only |
 | Delta/parent CHD creation (`-ip`) | ✅ | ❌ | ✅ | ✅ | ❌ |
 | CHD→CHD copy / re-compress | ✅ | ❌ | ✅ | ✅ | ❌ |
@@ -56,7 +56,7 @@ CHDSharp vs the two other independent CHD implementations ([chd-rs 0.3.4](https:
 | Native dependencies | **none** (pure C#) | none (pure-Rust crates) | zlib-ng / zstd / lzma / flac | zlib / lzma / flac | zlib (miniz) / LZMA SDK / zstd / dr_flac |
 | Language | C# (.NET 8/9/10) | Rust | C++ | C++ (MAME) | C |
 
-The same table is also in the [repository README](https://github.com/purelogiccode/CHDSharp#library-comparison-chdsharp-vs-chd-rs-vs-chdlite-vs-chdman-vs-libchdr).
+The same table is also in the [repository README](https://github.com/purelogiccode/CHDSharp/tree/main/README.md#library-comparison-chdsharp-vs-chd-rs-vs-chdlite-vs-chdman-vs-libchdr).
 
 ---
 
