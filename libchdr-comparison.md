@@ -1,6 +1,6 @@
 # Comparison with libchdr
 
-This page compares CHDSharp against the C reference library [libchdr 0.3.0](https://github.com/rtissera/libchdr) (kept in [`References/libchdr-0.3.0`](https://github.com/purelogiccode/CHDSharp/tree/main/References/libchdr-0.3.0)), which CHDSharp uses as a parity baseline.
+This page compares CHDSharp against the C reference library [libchdr 0.3.0](https://github.com/rtissera/libchdr), which CHDSharp uses as a parity baseline.
 
 ---
 
@@ -12,9 +12,9 @@ This page compares CHDSharp against the C reference library [libchdr 0.3.0](http
 
 ## Five-way comparison: CHDSharp vs chd-rs vs CHDlite vs chdman vs libchdr
 
-CHDSharp vs the two other independent CHD implementations ([chd-rs 0.3.4](https://github.com/purelogiccode/CHDSharp/tree/main/References/chd-rs-master) and [CHDlite 0.2.1](https://github.com/purelogiccode/CHDSharp/tree/main/References/CHDlite-main), compared against their checked-in sources), MAME's reference `chdman` (0.288), and libchdr 0.3.0. The CHDSharp column covers the whole repo (reader + `CHDSharpEncoder` + CLI). ✅ = supported, 🟡 = partial, ❌ = not supported, — = not applicable (CLI).
+CHDSharp vs the two other independent CHD implementations (chd-rs 0.3.4 and CHDlite 0.2.1), MAME's reference `chdman` (0.288), and libchdr 0.3.0. The CHDSharp column covers the whole repo (reader + encoder (`CHDSharp.Encoder`) + CLI). ✅ = supported, 🟡 = partial, ❌ = not supported, — = not applicable (CLI).
 
-| Capability | CHDSharp (this repo) | [chd-rs](https://github.com/purelogiccode/CHDSharp/tree/main/References/chd-rs-master) 0.3.4 (Rust) | [CHDlite](https://github.com/purelogiccode/CHDSharp/tree/main/References/CHDlite-main) 0.2.1 (C++) | `chdman` (MAME 0.288) | [libchdr](https://github.com/purelogiccode/CHDSharp/tree/main/References/libchdr-0.3.0) 0.3.0 (C) |
+| Capability | CHDSharp (this repo) | chd-rs 0.3.4 (Rust) | CHDlite 0.2.1 (C++) | `chdman` (MAME 0.288) | libchdr 0.3.0 (C) |
 |---|:---:|:---:|:---:|:---:|:---:|
 | **Reading** | | | | | |
 | Read V1–V5 | ✅ | ✅ | 🟡 V3–V5 only (rejects V1/V2) | ✅ | ✅ |
@@ -27,11 +27,12 @@ CHDSharp vs the two other independent CHD implementations ([chd-rs 0.3.4](https:
 | Metadata read | ✅ | ✅ | ✅ | ✅ | ✅ `chd_get_metadata` |
 | **Writing** | | | | | |
 | Write V5 | ✅ (encoder) | ❌ read-only | ✅ | ✅ (reference) | ❌ read-only |
-| All 10 codecs (encode) | 🟡 9 of 10 (`avhu` decode-only; chdman produces it only via `createld`, deliberately skipped) | ❌ | ✅ | ✅ | ❌ |
+| All 10 codecs (encode) | ✅ all 10 (avhu via `createld`, byte-identical) | ❌ | ✅ | ✅ | ❌ |
 | Uncompressed CHD (`-c none`) | ✅ byte-exact with chdman | 🟡 decode only | 🟡 core supports, CLI rejects | ✅ | 🟡 decode only |
 | Delta/parent CHD creation (`-ip`) | ✅ | ❌ | ✅ | ✅ | ❌ |
 | CHD→CHD copy / re-compress | ✅ | ❌ | ✅ | ✅ | ❌ |
 | Metadata write (addmeta/delmeta) | ✅ | ❌ | ✅ | ✅ | ❌ |
+| IDNT/KEY/CIS metadata read/write | ✅ | ❌ | ✅ | ✅ | ❌ |
 | **Input formats** | | | | | |
 | CUE / GDI / ISO / TOC / NRG parsing | ✅ all five | — | ✅ all five | ✅ all five | ❌ |
 | CUE style conversion / Redump match | ✅ | ❌ | ✅ | ✅ `convertcue` | ❌ |
@@ -56,7 +57,7 @@ CHDSharp vs the two other independent CHD implementations ([chd-rs 0.3.4](https:
 | Native dependencies | **none** (pure C#) | none (pure-Rust crates) | zlib-ng / zstd / lzma / flac | zlib / lzma / flac | zlib (miniz) / LZMA SDK / zstd / dr_flac |
 | Language | C# (.NET 8/9/10) | Rust | C++ | C++ (MAME) | C |
 
-The same table is also in the [repository README](https://github.com/purelogiccode/CHDSharp/tree/main/README.md#library-comparison-chdsharp-vs-chd-rs-vs-chdlite-vs-chdman-vs-libchdr).
+The same table is also in the [repository README](https://github.com/purelogiccode/CHDSharp#library-comparison-chdsharp-vs-chd-rs-vs-chdlite-vs-chdman-vs-libchdr).
 
 ---
 
@@ -74,7 +75,7 @@ The same table is also in the [repository README](https://github.com/purelogicco
 | `lzma` / `cdlz` | ✅ (LZMA SDK) | ✅ (custom C# port) |
 | `huff` | ✅ | ✅ |
 | `flac` / `cdfl` | ✅ (dr_flac) | ✅ (custom C# decoder) |
-| `zstd` / `cdzs` | ✅ (zstd 1.5.7) | ✅ (ZstdSharp.Port) |
+| `zstd` / `cdzs` | ✅ (zstd 1.5.7) | ✅ (in-repo VendoredZSTD, zstd 1.5.5 port) |
 | `avhu` (AVHuff) | ❌ *(known limitation)* | ✅ |
 | Secondary codec (`ZLIB_PLUS` type-6 hunks) | ❌ *declared but unimplemented* | ✅ |
 | Per-hunk CRC32 verification (V3/V4) | ❌ *stored, never checked* | ✅ (honors NO_CRC) |
@@ -93,7 +94,7 @@ The same table is also in the [repository README](https://github.com/purelogicco
 | Classification (cd/dvd/hdd/gd-rom) | ❌ | ✅ |
 | Custom IO (callbacks vs `Stream`) | ✅ core_file callbacks | ✅ `Stream` overloads |
 | Thread-safe logging | ❌ | ✅ `ILoggerFactory` |
-| CHD creation | ❌ (commented out) | ✅ [`CHDSharpEncoder`](https://github.com/purelogiccode/CHDSharp/blob/main/CHDSharpEncoder/README.md) |
+| CHD creation | ❌ (commented out) | ✅ [`CHDSharp.Encoder`](encoder.md) |
 | Native dependencies | zlib, lzma, flac, zstd | **none** |
 
 ---
@@ -127,7 +128,7 @@ All four are covered by `ParityFeaturesTests`.
 
 - **FLAC:** libchdr uses dr_flac 0.13.3 (battle-tested, full spec). CHDSharp's custom decoder covers everything CHD content uses — 16/24-bit, all channel modes incl. mid/side, fixed/LPC subframes (orders 1–32), all block sizes, Rice coding, CRC-8/16 — and rejects unsupported cases (e.g. 8/12/20-bit, custom sample-rate codes) that `chdman` never produces. The corpus includes FLAC, cdfl, and AVHuff-FLAC fixtures.
 - **LZMA:** both synthesize the fixed properties (lc=3, lp=0, pb=2, dict = hunk size) since CHD hunks are headerless; CHDSharp's port also supports LZMA2 and preset dictionaries internally.
-- **Zstd:** libchdr uses zstd 1.5.7 native; CHDSharp uses ZstdSharp.Port 0.8.8 (pure C#). Both handle single-frame blocks correctly.
+- **Zstd:** libchdr uses zstd 1.5.7 native; CHDSharp uses an in-repo pure C# port of the zstd 1.5.5 tree that MAME bundles (`VendoredZSTD`). Both handle single-frame blocks correctly and produce byte-identical output for the same hunk buffers.
 
 ---
 

@@ -1,6 +1,6 @@
 # Testing
 
-CHDSharp ships a **558-test** xUnit suite plus a deterministic 30-file corpus covering every format version, codec, map type, and parent/child combination. Tests run on `net8.0`, `net9.0`, and `net10.0`.
+CHDSharp ships a **602-test** xUnit suite plus a deterministic 30-file corpus covering every format version, codec, map type, and parent/child combination. Tests run on `net8.0`, `net9.0`, and `net10.0`.
 
 ---
 
@@ -12,8 +12,9 @@ CHDSharp ships a **558-test** xUnit suite plus a deterministic 30-file corpus co
 | Corpus | `CHDSharpTest` | Runs `CheckFile` (deep) and `ReadHunk` against **30 deterministic CHD fixtures** in `TestData/`, driven by `manifest.json` (expected version, parent links, expected pass/fail). |
 | Integration | `CHDSharpTest` | End-to-end CLI tests (`CliIntegrationTests`): directory scan, `--random`, `--list`, `--parent`. |
 | Interactive | `CHDSharpTester` | WPF app that batch-verifies folders and **cross-checks against `chdman`** (header info, deep verify, SHA1, random-access extraction, codec decode, parent chains). |
-| Encoder unit | `CHDSharpEncoderTest` | Tests for the `CHDSharpEncoder` creation library: endian/CRC/SHA1/deflate primitives, Huffman + V5 map compression, header, CUE/GDI/ISO/TOC/NRG parsers, metadata writer, per-hunk ratio logging. |
-| Encoder validation | `CHDSharpEncoderTest` | Cross-validation of encoder output against `chdman.exe` v0.288 (`info`, `verify`, `extractraw`, `createcd`, `createraw`) and the CHDSharpLib reader — including **100 MB+ raw/CD round-trips** and byte-for-byte file comparison with `chdman createraw` (validity-checked for `cdzs`; see [Encoder](encoder.md#validation)). |
+| Encoder unit | `CHDSharpEncoderTest` | Tests for the `CHDSharp.Encoder` encoder: endian/CRC/SHA1/deflate primitives, Huffman + V5 map compression, header, CUE/GDI/ISO/TOC/NRG parsers, metadata writer, per-hunk ratio logging. |
+| Encoder validation | `CHDSharpEncoderTest` | Cross-validation of encoder output against `chdman.exe` v0.288 (`info`, `verify`, `extractraw`, `createcd`, `createraw`, `copy`, `createld`) and the CHDSharpLib reader — including **100 MB+ raw/CD round-trips** and byte-for-byte file comparison with `chdman` for every writable codec (zlib, zstd, lzma, huff, flac, cdzl, cdlz, cdzs, cdfl, avhu). |
+| Battle | `CHDSharpBattleTest` | Head-to-head harness that cross-checks the CHDSharpLib **decoder** and the `CHDSharp.Encoder` **encoder** against `chdman.exe` on a deterministic corpus of raw and CD images (`create*`, `verify`, `info`, extract parity, byte-identical encode for every writable codec, delta/parent, CD, A/V laserdisc) — **2907/2907 synthetic + 3003/3003 real-world checks passing**. Also scans real-world `*.chd` folders via `--real <dir>`. Full per-suite tables: [CHDman Parity (battle test)](chdman-parity.md). |
 
 ---
 
@@ -35,6 +36,13 @@ CHDSharp ships a **558-test** xUnit suite plus a deterministic 30-file corpus co
 | `ParityFeaturesTests` | `GetMetadata`, `Precache`, V1/V2 synthesized GDDD, `OpenAsync` overloads |
 | `LargeFileTests` | Synthetic uncompressed V5 CHD with a 20 GiB declared image: open, random access past 4 GiB (stored hunk + zero hunks), `ReadAllBytes` 2 GiB guard. Verifies libchdr #147 (sources > 10 GB). |
 | `LruCacheTests` | `ChdFile.CacheSize` / `ConfigureCache` multi-hunk LRU cache (libchdr #36): default size, lower-bounding, cross-hunk correctness, eviction/promotion, cache reconfiguration, parent-referenced hunk caching. |
+| `ReadAheadTests` | `ChdFile.ConfigureReadAhead` threaded read-ahead decompression: background pre-decompression, `ConcurrentDictionary` L2 cache, `FlushReadAhead` after seeks. |
+| `ChdImageStreamTests` | `ChdFile.OpenAsStream()` seekable `Stream` over decompressed image: `Read`, `ReadAsync`, `Seek`, `Position`, `Length`, dispose behavior. |
+| `SpanReadTests` | `ReadHunk(uint, Span<byte>)` and `Read(ulong, Span<byte>, int)` span-based overloads: zero-copy paths, `stackalloc` compatibility. |
+| `ParentResolverTests` | Lazy parent resolution via `ParentResolver` callback: SHA1/MD5 hash-based lookup, caching, error handling. |
+| `IdentMetadataTests` | `IDNT` metadata read/write: ATA IDENTIFY DEVICE data, `ChdFile.IdentData` property, preservation during Copy. |
+| `KeyMetadataTests` | `KEY ` metadata read/write: encryption key data, `ChdFile.KeyData` property, preservation during Copy. |
+| `PcmciaCisMetadataTests` | `CIS ` metadata read/write: PCMCIA Card Information Structure, `ChdFile.PcmciaCisData` property, preservation during Copy. |
 | `ChdApiTests`, `ChdFileTests`, `ChdTocParserTests`, `ChdCommonTests`, `ModelTests`, `UtilityTests`, `BigEndianTests`, `BoundsValidationTests`, `ExceptionHandlingTests`, `HuffmanDecoderTests`, `EccVerifyTests`, `CliAdditionalTests` | Remaining units |
 
 ---
@@ -115,9 +123,48 @@ It requires the `chdman` binaries in `CHDSharpTest/chdman/` for cross-checks.
 
 ---
 
+## The battle harness (`CHDSharpBattleTest`)
+
+`CHDSharpBattleTest` exhaustively cross-checks CHDSharp against MAME's `chdman.exe`:
+
+- **Decoder** — `chdman verify` / `info` parity, extract parity, and byte-identical decode vs the reference for every codec and CD/A/V laserdisc fixture.
+- **Encoder** — `chdman create*` parity: `chdman verify` (ours) and `chdman verify` (ref) both pass, output is **byte-identical** to chdman's, and extraction round-trips match.
+- **Delta/parent, CD, and A/V laserdisc scenarios** are covered; the deterministic corpus passes **2907/2907 checks**, and a real-world scan of 56 CHDs (`--real`, incl. zstd/cdzs/lzma/flac) passes **3003/3003 checks**.
+
+### Current suite breakdown (dense corpus, seed 1337, vs chdman 0.289)
+
+| Suite family | Suites | Checks | What it proves |
+|--------------|-------:|-------:|----------------|
+| raw-encode | 69 | 723 | `EncodeRaw` is **byte-identical** to `chdman createraw` for every input × codec/hunk/unit cell |
+| cd-encode | 21 | 210 | `EncodeCd` is **byte-identical** to `chdman createcd` (incl. TOC metadata) |
+| delta | 1 | 19 | Parent/child encode parity, both directions, cross-interop, wrong-parent rejection |
+| copy | 7 | 43 | Re-compression to every codec matches `chdman copy` content |
+| decode | 190 | 1140 | Every asset (ours + chdman's) passes 6 read/verify paths vs `chdman extract` |
+| info | 13 | 13 | `Chd.ReadHeader` == `chdman info` field-for-field |
+| cli-* | 30 | 759 | CLI exit-code / output / error parity with chdman per command |
+| **Total** | **331** | **2907** | ✅ **2907/2907** |
+
+```bash
+# Deterministic corpus (seed 1337 by default); requires chdman.exe (repo root or PATH)
+dotnet run --project CHDSharpBattleTest
+
+# Reduced smoke run
+dotnet run --project CHDSharpBattleTest -- --quick
+
+# Battle-test a real CHD collection (recursive; per-command timeout in seconds)
+dotnet run --project CHDSharpBattleTest -- --real "D:\CHD Collection" --real-timeout 900
+
+# Report root (default <repo>/TestResults/battle)
+dotnet run --project CHDSharpBattleTest -- --out "D:\battle-results"
+```
+
+Exit code is `0` when every check passes, `1` on any failure, `2` on usage errors.
+
+---
+
 ## Golden rules for contributors
 
 1. **Every new feature needs a test** — corpus fixture for format-level behavior, unit test for API-level behavior.
 2. **Corpus fixtures must be deterministic** — regenerate via `CHDSharpTestGen`, never hand-edit binaries.
 3. **New fixtures must be registered in `manifest.json`** with the correct expected version and pass/fail status.
-4. All 468 tests must pass on **all three TFMs** before merging.
+4. All 602 tests must pass on **all three TFMs** before merging, and `CHDSharpBattleTest` must stay at 2907/2907 (synthetic) and 3003/3003 (real-world corpus).

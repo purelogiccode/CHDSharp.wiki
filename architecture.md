@@ -8,13 +8,14 @@ This page describes the solution layout and the internal design of the library.
 
 | Project | Kind | Purpose |
 |---------|------|---------|
-| `CHDSharpLib` | Library | The CHD reader (NuGet package `CHDSharp`). Everything in this wiki's API pages lives here. |
-| `CHDSharpCli` | Console | CLI verification/classification tool built on the library. |
-| `CHDSharpEncoder` | Library | Companion *encoder*: creates V5 CHDs from raw binaries and CD images (CUE/GDI/ISO/TOC/NRG) with `chdman`-matched output — CRC16, SHA1, Deflate wrappers, V5 map compressor (`MapCompressor`, `Huffman16_8`), V5 header writer, all 9 writable codecs (zlib/zstd/lzma/huff/flac/cdzl/cdlz/cdzs/cdfl + none), SELF dedup, delta parents, CHT2/CHGD/GDDD/DVD metadata. 100% pure C#. Not required for reading. See [Encoder](encoder.md). |
-| `CHDSharpTest` | xUnit | Unit + corpus tests (468 tests, 30 CHD fixtures). |
+| `CHDSharpLib` | Library | The CHD reader and encoder (NuGet package `CHDSharp`). Everything in this wiki's API pages lives here. The encoder subsystem (`CHDSharp.Encoder` namespace) creates V5 CHDs from raw binaries and CD images (CUE/GDI/ISO/TOC/NRG) with `chdman`-matched output — CRC16, SHA1, Deflate wrappers, V5 map compressor (`MapCompressor`, `Huffman16_8`), V5 header writer, all 10 writable codecs (zlib/zstd/lzma/huff/flac/cdzl/cdlz/cdzs/cdfl + avhu + none), SELF dedup, delta parents, CHT2/CHGD/GDDD/DVD metadata. 100% pure C#. See [Encoder](encoder.md). |
+| `CHDSharpCli` | Console | CLI CHD manager (binary: `CHDSharp`). Full `chdman` subcommand parity. |
+| `CHDSharpTest` | xUnit | Unit + corpus tests (602 tests, 30 CHD fixtures). |
 | `CHDSharpTestGen` | Console | Deterministic corpus generator driving vintage `chdman`/`hdcomp` binaries. |
 | `CHDSharpTester` | WPF | Interactive batch verification, cross-checked against `chdman`. |
-| `References/` | — | `libchdr-0.3.0` (C reference), `mame-mame0288` (MAME sources), format notes (`CHDInfo.md`, `EncoderPlan.md`). |
+| `CHDSharpEncoderTest` | xUnit | Encoder tests (434) with chdman cross-validation. |
+| `CHDSharpBattleTest` | Console | Battle harness: 2907/2907 (deterministic) + 3003/3003 (real-world) checks vs `chdman` on CHD corpora. |
+
 
 All projects share versioning and analyzer settings via `Directory.Build.props`.
 
@@ -46,7 +47,7 @@ All projects share versioning and analyzer settings via `Directory.Build.props`.
 │  Flac/   AudioDecoder · FlacFrame · BitReader · LPC · ...   │
 │  Models/ ChdCodecState · ChdHeader · MapEntry · records     │
 ├────────────────────────────────────────────────────────────┤
-│  ZstdSharp.Port (NuGet)                                     │
+│  VendoredZSTD (project, pure C#)                            │
 └────────────────────────────────────────────────────────────┘
 ```
 
@@ -54,7 +55,7 @@ All projects share versioning and analyzer settings via `Directory.Build.props`.
 
 **`Chd` (static)** — verification entry points (`CheckFile`, `CheckFileWithParent`), header sniffing (`CheckHeader`, `IsChdFile`), full header DTO reads (`ReadHeader`, `ReadHeaderAsync`), classification (`Classify`), plus global settings (`LoggerFactory`, `TaskCount`).
 
-**`ChdFile` (instance)** — random access. Owns the stream (optionally), the parsed `ChdHeader`, a `ChdCodecState`, an optional parent `ChdFile`, and lazy metadata/tracks caches. All `Read*`/`Extract*`/`Generate*` operations live here.
+**`ChdFile` (instance)** — random access. Owns the stream (optionally), the parsed `ChdHeader`, a `ChdCodecState`, an optional parent `ChdFile`, and lazy metadata/tracks caches. All `Read*`/`Extract*`/`Generate*` operations live here. Also supports `OpenAsStream()` for seekable stream access, `ConfigureReadAhead()` for background pre-decompression, and `ParentResolver` for lazy parent resolution.
 
 **`ChdHeaders`** — reads and validates each version's header, then parses the map:
 
@@ -150,7 +151,7 @@ The number of workers is `Chd.TaskCount` (default 8, range 1–64); it must be s
 
 ## Design notes
 
-- **Read-only by design** — the library never writes or repacks CHDs; `CHDSharpEncoder` exists for the *writer* side of the ecosystem.
+- **Reads and writes in one library** — `ChdFile` is a read-only random-access reader, while the encoder subsystem (`CHDSharp.Encoder`, e.g. `ChdEncoder.EncodeRaw`/`EncodeCd`/`Copy`) creates and re-compresses CHDs; both live in the same `CHDSharp` package.
 - **Reusable scratch** — `ChdCodecState` keeps LZMA windows, zstd decompressors, FLAC decoders, and Huffman tables alive across hunks, which is the main reason sequential reads stay fast.
 - **Error contract** — public APIs return `ChdError` codes rather than throwing (exceptions are caught at the `ReadHunk` boundary, logged, and mapped). See [Error Codes](error-codes.md).
 - **Lazy loading** — metadata and tracks are parsed on first access and cached; `Open` stays cheap for header-only callers.

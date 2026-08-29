@@ -108,6 +108,22 @@ FILE "game.bin" BINARY
 
 ```csharp
 var gdi = chd.GenerateGdiDescriptor(["track01.bin", "track02.bin", "track03.bin"]);
+// cooked GDI (chdman GDI, pad-aware LBA):
+var gdiCooked = chd.GenerateGdiDescriptor(["track01.bin", "track02.bin", "track03.bin"], cooked: true);
+```
+
+For GD-ROM Redump CUE/BIN (the format `chdman extractcd` produces for `*.cue` when the source is a GD-ROM) use the split CUE generator which includes the `REM SINGLE-DENSITY AREA` / `REM HIGH-DENSITY AREA` density markers and the `has_physical_pregap` pad/split fixup (chdman.cpp:2854, 2945):
+
+```csharp
+// split CUE with per-track bins, matching chdman MODE_CUEBIN
+var cueFiles = new[] { "disc01.bin", "disc02.bin", "disc03.bin" };
+var cue = chd.GenerateGdRomCueSheet(cueFiles);
+File.WriteAllText("disc.cue", cue);
+
+// Inspect the Redump-adjusted TOC
+var cueTracks = chd.GetTracksForCue(); // mutated view with pad/split/pregap fixup
+foreach (var t in cueTracks)
+    Console.WriteLine($"track {t.TrackNumber} pregap {t.PreGap} pad {t.PadFrames} split {t.SplitFrames} phys {t.PhysFrameOfs}");
 ```
 
 ---
@@ -134,13 +150,30 @@ foreach (var t in result.TrackResults)
 
 | Image type | Files written |
 |------------|---------------|
-| CD | `<base>.bin` (whole disc, 2352-byte frames + subcode) + `<base>.cue` |
-| GD-ROM | `track01.bin` … `trackNN.bin` (per track) + `<base>.gdi` |
+| CD | `<base>.bin` (see cooked vs raw below) + `<base>.cue` |
+| GD-ROM (GDI) | `track01.bin` … `trackNN.bin` (per track) + `<base>.gdi` (`cooked` LBA = cumulative `Frames`, matching chdman GDI) |
+| GD-ROM (CUE/BIN, Redump) | `disc01.bin` … + `<base>.cue` with `REM SINGLE-/HIGH-DENSITY AREA` (via `GenerateGdRomCueSheet` / `GetTracksForCue` fixup for 45000-frame HD boundary, matching chdman `MODE_CUEBIN`) |
 | DVD | `<base>.iso` |
 | HDD | `<base>.img` |
 | Other | `<base>.raw` (raw decompressed image; e.g. laserdisc `chav` frames) |
 
-Extraction is sequential and streams hunk-by-hunk (`WriteAllBytesSlow`), so it works for images of any size without loading them into memory. Laserdisc A/V CHDs are not CD images — `extractcd`-style tools cannot convert them; CHDSharp extracts the raw A/V frame data (`.raw`), which is what `chdman extractld` consumes.
+Extraction is sequential and streams hunk-by-hunk (`WriteAllBytesSlow` for raw, per-track frame loops for cooked), so it works for images of any size without loading them into memory. Laserdisc A/V CHDs are not CD images — `extractcd`-style tools cannot convert them; CHDSharp extracts the raw A/V frame data (`.raw`), which is what `chdman extractld` consumes.
+
+#### Cooked vs raw CD/GD-ROM extraction
+
+`ExtractToDirectory` / `ExtractToDirectoryWithReporting` take an optional `bool cooked = false`:
+
+```csharp
+// raw: full 2448-byte frames (data + subcode), 1:1 with the CHD payload
+chd.ExtractToDirectory("out", "disc");                 // cooked = false (default)
+// cooked: stripped to DataSize per frame (2352 for MODE1_RAW/AUDIO, 2048 for MODE1, …), subcode omitted
+chd.ExtractToDirectory("out", "disc", cooked: true);   // matches chdman extractcd
+```
+
+* **Raw** (`cooked: false`, the default for the library) writes every 2448-byte frame verbatim; the total size is `TotalBytes` (e.g. `3732 * 2448` for a 3730-frame CD). The bytes are identical to `chdman extractraw`.
+* **Cooked** (`cooked: true`) writes only the sector data (`track.DataSize` per frame, 2048/2352/… depending on track type) and skips the 96-byte subcode tail and the 4-frame-alignment padding, matching `chdman extractcd` (single `.bin` for CD, per-track `trackNN.bin` for GD-ROM, `GDDD`-aware). Audio sectors are byte-swapped from the CHD's big-endian storage to little-endian BIN order, exactly as chdman does for `MODE_CUEBIN`/`MODE_GDI`.
+
+The CLI `extractcd` defaults to **cooked** (with `--raw`/`--raw-frames` to keep the 2448-byte frames); the library default stays raw to avoid breaking existing callers. `chdman verify` passes on both outputs, but only cooked output is byte-identical to `chdman extractcd` for the 43 CD + 3 GD-ROM images in the battleground corpus.
 
 ---
 

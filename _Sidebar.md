@@ -7,6 +7,7 @@
 **Format & internals**
 
 - [CHD Format Reference](chd-format)
+- [CHD Deep Reference](chd-deep-reference)
 - [Codecs](codecs)
 - [Architecture](architecture)
 
@@ -18,18 +19,24 @@
 - [Extraction](extraction)
 - [Parent/Child CHDs](parent-child-chds)
 
+**CLI & writing**
+
+- [CLI Command Reference](cli-commands)
+- [Encoder (CHD creation)](encoder)
+
+**Parity & validation**
+
+- [CHDman Parity (battle test)](chdman-parity)
+- [Comparison with libchdr](libchdr-comparison)
+- [Testing](testing)
+
 **Operations**
 
 - [Performance](performance)
 - [Logging](logging)
 - [Error Codes](error-codes)
-- [Testing](testing)
-
-**Writing CHDs**
-
-- [Encoder (CHD creation)](encoder)
 
 **Reference**
 
-- [Comparison with libchdr](libchdr-comparison)
 - [Troubleshooting & FAQ](troubleshooting)
+- [Release Notes](ReleaseNotes)

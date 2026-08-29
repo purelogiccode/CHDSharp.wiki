@@ -76,19 +76,19 @@ Possible causes:
 
 | Limitation | Detail |
 |------------|--------|
-| **Read-only** | The library cannot create, modify, or repack CHDs. For writing, see `CHDSharpEncoder` (companion project). |
-| **Not thread-safe per instance** | One `ChdFile` = one thread. Use separate instances for parallel work. |
+| **Reader library** | The library reads and verifies CHDs. For writing, see `CHDSharp.Encoder` (encoder subsystem in CHDSharpLib). |
+| **Not thread-safe per instance** | One `ChdFile` = one thread. Use `ReadHunkConcurrent` or separate instances for parallel work. |
 | **Seekable streams only** | `Open(Stream, ...)` requires `CanSeek`. |
 | **V6+ not supported** | MAME has not released a V6 format; if it ever does, a new header parser will be needed. |
 | **No lossy AVHuff video** | See above. |
-| **No native codecs** | zstd goes through `ZstdSharp.Port`; everything else is managed. No `libz`/`liblzma` acceleration. |
+| **No native codecs** | zstd goes through the in-repo `VendoredZSTD` port (pure C#); everything else is managed. No `libz`/`liblzma` acceleration. |
 
 ---
 
 ## FAQ
 
 **Q: Is CHDSharp a full replacement for `chdman`?**
-A: For *reading, verifying, and extracting* — yes (100% byte-for-byte match with MAME 0.288). For *creating* CHDs — no; that's what `chdman` and the companion `CHDSharpEncoder` are for.
+A: Yes. Since v1.4.0 the CLI (`CHDSharp`) accepts every `chdman` subcommand — `info`, `verify`, `createraw`, `createhd`, `createcd`, `createdvd`, `createld`, `extractraw`, `extracthd`, `extractcd`, `extractdvd`, `extractld`, `copy`, `addmeta`, `delmeta`, `dumpmeta`, `listtemplates` — with byte-for-byte matching output for every writable codec. The `CHDSharpBattleTest` harness maintains 2907/2907 (synthetic) + 3003/3003 (real-world) parity checks against `chdman.exe` — see the [full parity tables](chdman-parity.md).
 
 **Q: Why does `CheckFile` report success when the header hashes are all zero?**
 A: A CHD with zeroed hashes is valid but unverifiable at the whole-image level; per-hunk CRCs are still validated during deep verification.
