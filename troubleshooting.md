@@ -30,7 +30,7 @@ Chd.CheckFileWithParent("child.chd", "parent.chd");
 
 Possible causes:
 
-1. **Corrupt/truncated CHD** — a hunk's CRC16/CRC32 did not match after decompression, or a codec failed. Enable [logging](logging.md) to see the inner exception (the library logs the underlying cause with the hunk number).
+1. **Corrupt/truncated CHD** — a hunk's CRC16/CRC32 did not match after decompression, or a codec failed. Enable [logging](logging) to see the inner exception (the library logs the underlying cause with the hunk number).
 2. **A known historical bug** — stereo laserdisc (AVHuff) CHDs (e.g. `dlair.chd`, `cubeqst.chd`) failed with `Failed to read hunk 0: Chderrdecompressionerror` in library versions before the AVHuff mono-FLAC fix. Update to a version containing the fix (the repo includes the regression fixture `v5_av_stereo.chd`).
 3. **Very old/odd images** — V1/V2 files carry no per-hunk CRCs, so a *verification* failure there points at the whole-image MD5; a *read* failure indicates structural corruption.
 
@@ -88,7 +88,7 @@ Possible causes:
 ## FAQ
 
 **Q: Is CHDSharp a full replacement for `chdman`?**
-A: Yes. Since v1.4.0 the CLI (`CHDSharp`) accepts every `chdman` subcommand — `info`, `verify`, `createraw`, `createhd`, `createcd`, `createdvd`, `createld`, `extractraw`, `extracthd`, `extractcd`, `extractdvd`, `extractld`, `copy`, `addmeta`, `delmeta`, `dumpmeta`, `listtemplates` — with byte-for-byte matching output for every writable codec. The `CHDSharpBattleTest` harness maintains 2907/2907 (synthetic) + 3003/3003 (real-world) parity checks against `chdman.exe` — see the [full parity tables](chdman-parity.md).
+A: Yes. Since v1.4.0 the CLI (`CHDSharp`) accepts every `chdman` subcommand — `info`, `verify`, `createraw`, `createhd`, `createcd`, `createdvd`, `createld`, `extractraw`, `extracthd`, `extractcd`, `extractdvd`, `extractld`, `copy`, `addmeta`, `delmeta`, `dumpmeta`, `listtemplates` — with byte-for-byte matching output for every writable codec. The `CHDSharpBattleTest` harness maintains 2907/2907 (synthetic) + 3003/3003 (real-world) parity checks against `chdman.exe` — see the [full parity tables](chdman-parity).
 
 **Q: Why does `CheckFile` report success when the header hashes are all zero?**
 A: A CHD with zeroed hashes is valid but unverifiable at the whole-image level; per-hunk CRCs are still validated during deep verification.
@@ -106,4 +106,4 @@ A: V1/V2 have no metadata section; CHDSharp synthesizes `GDDD` from the obsolete
 A: V3 stores `sha1` of raw data; deep verification recomputes and compares MD5/SHA1 when present. The combined (raw+metadata) SHA1 semantics only exist in V4+.
 
 **Q: How do I report a bug?**
-A: Include the `ChdError`, the CHD version, the codec list (from header info), and — ideally — the hunk number from the log output. Enabling `Chd.LoggerFactory` with a file sink before reproducing usually captures the root cause.
+A: The CLI (`CHDSharpCli`) and the WPF tester (`CHDSharpTester`) report automatically: every Serilog event at `Warning` or above is POSTed fire-and-forget to the Bug Report API with environment details (date, app name/version, OS/architecture/bitness, Windows version, processor count, base directory, temp path), the error message, and exception details (type, message, source, stack trace). User cancellation is excluded and throttling/failures are tolerated, so reporting never interrupts the app. For a manual report, include the `ChdError`, the CHD version, the codec list (from header info), the hunk number from the log output if present, and attach the matching rolling log file (`%LocalAppData%\CHDSharp\logs\` or `%LocalAppData%\CHDSharpTester\logs\`). Enabling `Chd.LoggerFactory` with a file sink before reproducing usually captures the root cause.

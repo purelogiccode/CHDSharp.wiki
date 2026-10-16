@@ -1,6 +1,6 @@
 # CHD Format Reference
 
-This page documents the **CHD (Compressed Hunks of Data)** on-disk format as implemented by CHDSharp. It is based on the MAME 0.289 sources (`References/mame-mame0289`). For the full creation workflow, map-compression walk-through, and a minimal writer recipe, see [CHD Deep Reference](chd-deep-reference.md) (audited expansion of `References/CHDInfo.md`).
+This page documents the **CHD (Compressed Hunks of Data)** on-disk format as implemented by CHDSharp. It is based on the MAME 0.289 sources (`References/mame-mame0289`). For the full creation workflow, map-compression walk-through, and a minimal writer recipe, see [CHD Deep Reference](chd-deep-reference) (audited expansion of `References/CHDInfo.md`).
 
 ---
 
@@ -100,7 +100,7 @@ This is the header layout used by all modern CHD files:
 - `hunkbytes` is non-zero and ≤ 128 MiB; `hunkbytes × totalhunks ≤ 1 TiB` (`ValidateSizeLimits`).
 - V3/V4: known compression type (0 = none, 1 = zlib, 2 = zlib+), and for type 2 the secondary codec (FLAC CDDA) is initialized.
 - V5: each 4-char codec tag must be a known codec (`IsValidCodec`), otherwise `Chderrinvaliddata`.
-- V1/V2: the obsolete CHS geometry is persisted so CHDSharp can synthesize GDDD metadata (see [Metadata](metadata.md)).
+- V1/V2: the obsolete CHS geometry is persisted so CHDSharp can synthesize GDDD metadata (see [Metadata](metadata)).
 
 ---
 
@@ -159,7 +159,7 @@ Each **expanded** entry is 12 bytes:
 [10-11]  uint16  crc16            CRC-16 (CCITT) of the uncompressed hunk
 ```
 
-The map encoding promotes consecutive self/parent references to `SELF_0/1` and `PARENT_0/1/PARENT_SELF` pseudo-types **before** RLE, then RLE-encodes the type stream (repeats beyond the first: runs of 4–19 → `RLE_SMALL` (`[RLE_SMALL][count-3]`), runs of 20–275 → `RLE_LARGE` per triplet, iterated for longer runs), Huffman-encodes the RLE symbols, then writes per-entry auxiliary data (for `TYPE_0..3`: `[lengthbits of complength][16 bits CRC16]` with offset implicit via `datastart` + cumulative lengths; for `NONE`: `[CRC16]`; for `SELF`/`PARENT`: fixed-width index). The whole uncompressed map's CRC16 is verified against the map header. See [Deep Reference §5](chd-deep-reference.md#5-v5-compressed-map-encoding-detail-chdcpp2071--chdheaderscs509) for the byte-accurate walk-through.
+The map encoding promotes consecutive self/parent references to `SELF_0/1` and `PARENT_0/1/PARENT_SELF` pseudo-types **before** RLE, then RLE-encodes the type stream (repeats beyond the first: runs of 4–19 → `RLE_SMALL` (`[RLE_SMALL][count-3]`), runs of 20–275 → `RLE_LARGE` per triplet, iterated for longer runs), Huffman-encodes the RLE symbols, then writes per-entry auxiliary data (for `TYPE_0..3`: `[lengthbits of complength][16 bits CRC16]` with offset implicit via `datastart` + cumulative lengths; for `NONE`: `[CRC16]`; for `SELF`/`PARENT`: fixed-width index). The whole uncompressed map's CRC16 is verified against the map header. See [Deep Reference §5](chd-deep-reference#5-v5-compressed-map-encoding-detail-chdcpp2071--chdheaderscs509) for the byte-accurate walk-through.
 
 **Encoder quirk (small maps):** chdman sizes the bitstream buffer as `(8*16 + (12 + max(lengthbits+16, hunkbits, parentunitbits)) * hunkcount) / 8 + 1` bytes *including* the 16-byte header. For small hunk counts that area is smaller than the actual tree + symbol + auxiliary bits, so MAME's `bitstream_out` silently drops whole trailing bytes while `flush()` still counts them in the map's compressed-length field; the dropped positions read back as zeroes. When a dropped byte is nonzero the stored map no longer matches its header CRC16 and the file cannot be re-opened — not even by chdman itself (reproducible with a single-hunk `createraw`, e.g. `-hs 65536` over random data). CHDSharp's encoder replicates the allocation and clipping byte-for-byte whenever chdman's output is well-formed, and falls back to the full bitstream when clipping would corrupt the map.
 
@@ -203,7 +203,7 @@ CHD supports several compression algorithms. Each hunk is compressed independent
 | `cdfl` | CD FLAC | FLAC for sector data + zlib for subcode. |
 | `cdzs` | CD Zstd | zstd for sector data + zstd for subcode; ECC/sync regenerated. |
 
-See [Codecs](codecs.md) for implementation details.
+See [Codecs](codecs) for implementation details.
 
 ---
 
@@ -233,7 +233,7 @@ Standard tags:
 | `AVAV` | A/V metadata: `FPS:%d.%06d WIDTH:%d HEIGHT:%d INTERLACED:%d CHANNELS:%d SAMPLERATE:%d` |
 | `AVLD` | Laserdisc VBI frame data |
 
-CHDSharp reads metadata lazily, guards against cyclic chains, caps entries at 1 MiB, and exposes flags. V1/V2 files — which have no metadata section — get a **synthesized `GDDD` entry** built from the obsolete header geometry. See [Metadata](metadata.md).
+CHDSharp reads metadata lazily, guards against cyclic chains, caps entries at 1 MiB, and exposes flags. V1/V2 files — which have no metadata section — get a **synthesized `GDDD` entry** built from the obsolete header geometry. See [Metadata](metadata).
 
 ---
 
@@ -255,7 +255,7 @@ The combined SHA1 is computed as:
 sha1 = SHA1( rawsha1 ‖ sorted([ SHA1(metatag ‖ metadata) for each checksummed entry ]) )
 ```
 
-CHDSharp's deep verification recomputes all of these; see [Verification](verification.md).
+CHDSharp's deep verification recomputes all of these; see [Verification](verification).
 
 ---
 
@@ -265,7 +265,7 @@ A child CHD stores only the hunks that differ from its parent. Hunks that are id
 
 The child header stores the parent's `sha1`/`md5` hash so the decoder can verify the correct parent is supplied. If no parent was provided when reading a `PARENT` entry, CHDSharp returns `Chderrrequiresparent`; if the parent's hashes do not match, it returns `Chderrinvalidparent`.
 
-See [Parent/Child CHDs](parent-child-chds.md).
+See [Parent/Child CHDs](parent-child-chds).
 
 ---
 

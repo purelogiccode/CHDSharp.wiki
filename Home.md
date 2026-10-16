@@ -1,5 +1,13 @@
 # CHDSharp Wiki
 
+[![CI](https://github.com/purelogiccode/CHDSharp/actions/workflows/ci.yml/badge.svg)](https://github.com/purelogiccode/CHDSharp/actions/workflows/ci.yml)
+[![NuGet](https://img.shields.io/nuget/v/CHDSharp?color=blue)](https://www.nuget.org/packages/CHDSharp/)
+[![NuGet Downloads](https://img.shields.io/nuget/dt/CHDSharp?color=blue)](https://www.nuget.org/packages/CHDSharp/)
+[![.NET](https://img.shields.io/badge/.NET-8.0_|_9.0_|_10.0-blueviolet)](https://dotnet.microsoft.com/)
+[![Platform](https://img.shields.io/badge/platform-Windows_|_Linux_|_macOS-lightgrey)](building)
+[![chdman parity](https://img.shields.io/badge/chdman%20parity-100%25%20byte--identical-brightgreen)](chdman-parity)
+[![License](https://img.shields.io/badge/license-MIT_%2B_LGPL--2.1_component-blue)](https://github.com/purelogiccode/CHDSharp/blob/main/LICENSE.txt)
+
 Welcome to the **CHDSharp** documentation wiki.
 
 CHDSharp is a **pure C# CHD (Compressed Hunks of Data) reader and writer** — the disk-image format used by [MAME](https://www.mamedev.org/) for arcade hard disks, CD/GD-ROMs, DVDs, and laserdisc A/V content. It supports every CHD format version (V1–V5), every compression codec ever shipped in a CHD (including Zstd and AVHuff), parent/child differential chains, parallel verification, metadata, TOC parsing, extraction, and CHD creation — with **zero native dependencies** and a **100% byte-for-byte match with MAME `chdman`**.
@@ -14,7 +22,7 @@ CHDSharp is a **pure C# CHD (Compressed Hunks of Data) reader and writer** — t
 
 The format's companion tool, **`chdman`**, started life as `hdcomp` (hard disk compressor) and was renamed when V3 broadened CHD's scope beyond hard drives. Today, `chdman` is the reference implementation — any tool that wants to be compatible must match its output byte-for-byte.
 
-CHDSharp is a pure C# implementation that reads and writes every CHD version with 100% parity against `chdman` (MAME 0.289). See [CHD Format Reference](chd-format.md) for the full history and on-disk format.
+CHDSharp is a pure C# implementation that reads and writes every CHD version with 100% parity against `chdman` (MAME 0.289). See [CHD Format Reference](chd-format) for the full history and on-disk format.
 
 ---
 
@@ -38,63 +46,63 @@ CHDSharp is a pure C# implementation that reads and writes every CHD version wit
 
 | Page | Description |
 |------|-------------|
-| [Getting Started](getting-started.md) | Install the package, write your first program, tour the CLI. |
-| [Building](building.md) | Build the solution, create the NuGet package, publish the CLI. |
+| [Getting Started](getting-started) | Install the package, write your first program, tour the CLI. |
+| [Building](building) | Build the solution, create the NuGet package, publish the CLI. |
 
 ### Format & internals
 
 | Page | Description |
 |------|-------------|
-| [CHD Format Reference](chd-format.md) | The on-disk format: headers, maps, metadata, hashing, delta CHDs — V1 through V5. |
-| [CHD Deep Reference](chd-deep-reference.md) | Audited deep dive: V1–V5 history, codecs, creation workflow, V5 map quirk, metadata, hashing, parent/child — with `⚠ Correction`s vs the old reference (MAME 0.289). |
-| [Codecs](codecs.md) | All ten decompression codecs: how they work and how each is implemented. |
-| [Architecture](architecture.md) | Solution layout, library design, data flow, threading model. |
+| [CHD Format Reference](chd-format) | The on-disk format: headers, maps, metadata, hashing, delta CHDs — V1 through V5. |
+| [CHD Deep Reference](chd-deep-reference) | Audited deep dive: V1–V5 history, codecs, creation workflow, V5 map quirk, metadata, hashing, parent/child — with `⚠ Correction`s vs the old reference (MAME 0.289). |
+| [Codecs](codecs) | All ten decompression codecs: how they work and how each is implemented. |
+| [Architecture](architecture) | Solution layout, library design, data flow, threading model. |
 
 ### API & usage
 
 | Page | Description |
 |------|-------------|
-| [API Reference](api-reference.md) | Complete reference for `Chd`, `ChdFile`, and all public models/enums. |
-| [Metadata](metadata.md) | Reading and querying CHD metadata tags (`GDDD`, `CHT2`, `AVAV`, …). |
-| [Verification](verification.md) | Full/parallel and header-only verification, checksum semantics. |
-| [Extraction](extraction.md) | TOC parsing, CUE/GDI/ISO/IMG/RAW extraction, classification. |
-| [Parent/Child CHDs](parent-child-chds.md) | Differential CHDs, unit-based references, parent validation. |
+| [API Reference](api-reference) | Complete reference for `Chd`, `ChdFile`, and all public models/enums. |
+| [Metadata](metadata) | Reading and querying CHD metadata tags (`GDDD`, `CHT2`, `AVAV`, …). |
+| [Verification](verification) | Full/parallel and header-only verification, checksum semantics. |
+| [Extraction](extraction) | TOC parsing, CUE/GDI/ISO/IMG/RAW extraction, classification. |
+| [Parent/Child CHDs](parent-child-chds) | Differential CHDs, unit-based references, parent validation. |
 
 ### CLI &amp; writing
 
 | Page | Description |
 |------|-------------|
-| [CLI Command Reference](cli-commands.md) | Every `CHDSharp` CLI command and accepted argument, side by side with `chdman` (MAME 0.289). |
-| [Encoder (CHD creation)](encoder.md) | `CHDSharp.Encoder`: raw/CD encoding, codecs, dedup, `chdman` validation, ratio logging. |
+| [CLI Command Reference](cli-commands) | Every `CHDSharp` CLI command and accepted argument, side by side with `chdman` (MAME 0.289). |
+| [Encoder (CHD creation)](encoder) | `CHDSharp.Encoder`: raw/CD encoding, codecs, dedup, `chdman` validation, ratio logging. |
 
 ### Parity &amp; validation
 
 | Page | Description |
 |------|-------------|
-| [CHDman Parity (battle test)](chdman-parity.md) | Complete head-to-head battle results: **2907/2907 checks** against `chdman` — byte-identical encoding for every codec (raw, CD, delta, copy), decoder parity on 190 assets, CLI exit-code/output parity, and the full per-suite tables. |
-| [Comparison with libchdr](libchdr-comparison.md) | Feature parity vs the C reference library, plus the five-way table (CHDSharp vs chd-rs vs CHDlite vs chdman vs libchdr). |
-| [Testing](testing.md) | The xUnit suite, the 30-file corpus, generators, and the WPF tester. |
+| [CHDman Parity (battle test)](chdman-parity) | Complete head-to-head battle results: **2907/2907 checks** against `chdman` — byte-identical encoding for every codec (raw, CD, delta, copy), decoder parity on 190 assets, CLI exit-code/output parity, and the full per-suite tables. |
+| [Comparison with libchdr](libchdr-comparison) | Feature parity vs the C reference library, plus the five-way table (CHDSharp vs chd-rs vs CHDlite vs chdman vs libchdr). |
+| [Testing](testing) | The xUnit suite, the 30-file corpus, generators, and the WPF tester. |
 
 ### Operations
 
 | Page | Description |
 |------|-------------|
-| [Performance](performance.md) | Throughput, parallelism tuning, caching, `Precache()`. |
-| [Logging](logging.md) | Pluggable logging via `Microsoft.Extensions.Logging`. |
-| [Error Codes](error-codes.md) | Every `ChdError` value and its meaning. |
+| [Performance](performance) | Throughput, parallelism tuning, caching, `Precache()`. |
+| [Logging](logging) | Pluggable logging via `Microsoft.Extensions.Logging`. |
+| [Error Codes](error-codes) | Every `ChdError` value and its meaning. |
 
 ### Reference
 
 | Page | Description |
 |------|-------------|
-| [Troubleshooting &amp; FAQ](troubleshooting.md) | Common errors, known limitations, and fixes. |
-| [Release Notes](ReleaseNotes.md) | Version history and changelog. |
+| [Troubleshooting &amp; FAQ](troubleshooting) | Common errors, known limitations, and fixes. |
+| [Release Notes](ReleaseNotes) | Version history and changelog. |
 
 ---
 
 ## chdman parity at a glance
 
-Every producible combination is cross-checked against `chdman` (MAME 0.289) by `CHDSharpBattleTest`; the full per-suite tables are on the [CHDman Parity page](chdman-parity.md).
+Every producible combination is cross-checked against `chdman` (MAME 0.289) by `CHDSharpBattleTest`; the full per-suite tables are on the [CHDman Parity page](chdman-parity).
 
 | Area | Outcome |
 |------|---------|
@@ -126,7 +134,7 @@ Every producible combination is cross-checked against `chdman` (MAME 0.289) by `
 - **Metadata** — tag/index query API (`GetMetadata`) plus the full entry list; checksum-flag aware. IDNT (ATA IDENTIFY), KEY (encryption), CIS (PCMCIA) metadata support.
 - **Track info & extraction** — CD/GD-ROM TOC parsing (`ChdTrackInfo`), CUE/GDI descriptor generation, legacy `CHGT` little-endian CDDA handling (`IsLittleEndianAudio`), and whole-image extraction (`.bin`/`.cue`, `.iso`, `.img`, `.raw`, `.gdi`).
 - **Pluggable logging** — `Microsoft.Extensions.Logging` integration, silent by default.
-- **100% chdman match** — cross-checked against `chdman` (MAME 0.289) via `info`, `verify`, `extractraw`, and the `CHDSharpBattleTest` harness (**2907/2907 synthetic checks — byte-identical output for every codec — plus 3003/3003 real-world checks**). Full tables on the [CHDman Parity page](chdman-parity.md). v1.4.2 closes the last 16 discrepancies: `createhd -i` GDDD, `extractcd` cooked/raw, GD-ROM Redump, `copy` per-type defaults, DVD empty payload, and strict CLI validation.
+- **100% chdman match** — cross-checked against `chdman` (MAME 0.289) via `info`, `verify`, `extractraw`, and the `CHDSharpBattleTest` harness (**2907/2907 synthetic checks — byte-identical output for every codec — plus 3003/3003 real-world checks**). Full tables on the [CHDman Parity page](chdman-parity). v1.4.2 closes the last 16 discrepancies: `createhd -i` GDDD, `extractcd` cooked/raw, GD-ROM Redump, `copy` per-type defaults, DVD empty payload, and strict CLI validation.
 - **Full `chdman` CLI parity** — the CLI (`CHDSharp`) accepts every `chdman` subcommand with matching options and exit codes (strict validation parity as of v1.4.2).
 
 ---
@@ -162,17 +170,17 @@ Every producible combination is cross-checked against `chdman` (MAME 0.289) by `
 |---------|---------|
 | `CHDSharpLib` | The library itself (this wiki documents it). Includes the encoder subsystem (`CHDSharp.Encoder`). |
 | `CHDSharpCli` | Command-line CHD manager (binary: `CHDSharp`). Full `chdman` subcommand parity. |
-| `CHDSharpTest` | xUnit unit + corpus test suite (602 tests, 30 deterministic CHD files). |
-| `CHDSharpEncoderTest` | xUnit encoder suite (434 tests) with chdman cross-validation. |
+| `CHDSharpTest` | xUnit unit + corpus test suite (4,214 tests per target framework, 30 deterministic CHD files). |
+| `CHDSharpEncoderTest` | xUnit encoder suite (451 tests) with chdman cross-validation. |
 | `CHDSharpBattleTest` | Battle harness: 2907/2907 (deterministic) + 3003/3003 (real-world) checks vs `chdman`. |
-| `CHDSharpTestGen` | Deterministic corpus generator (drives vintage `chdman` binaries). |
+| `CHDSharpTestDataGeneration` | Deterministic corpus generator (drives vintage `chdman` binaries). |
 | `CHDSharpTester` | WPF interactive batch verifier cross-checked against `chdman`. |
 
 ---
 
 ## License
 
-This is a combined work. The project code is **MIT**; `VendoredFlac` is **LGPL-2.1** (CUETools.Flake); `VendoredZLib` is **zlib-licensed**; `VendoredLZMA` is **public domain**; `VendoredZSTD` is **MIT** (based on Facebook zstd, BSD-3-Clause). See [LICENSE.txt](https://github.com/purelogiccode/CHDSharp/tree/main/LICENSE.txt) for the full third-party notice and obligations.
+This is a combined work. The project code is **MIT**; `VendoredFlac` is **LGPL-2.1** (CUETools.Flake); `VendoredZLib` is **zlib-licensed**; `VendoredLZMA` is **public domain**; `VendoredZSTD` is **MIT** (based on Facebook zstd, BSD-3-Clause). See [LICENSE.txt](https://github.com/purelogiccode/CHDSharp/blob/main/LICENSE.txt) for the full third-party notice and obligations.
 
 ## Acknowledgments
 

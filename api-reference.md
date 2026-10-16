@@ -10,7 +10,7 @@ Entry point for verification, quick checks, and global settings.
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `LoggerFactory` | `static ILoggerFactory?` | Set to enable internal logging. See [Logging](logging.md). |
+| `LoggerFactory` | `static ILoggerFactory?` | Set to enable internal logging. See [Logging](logging). |
 | `TaskCount` | `static int` (default 8) | Number of parallel workers for `CheckFile` (1–64). Set **before** calling. |
 | `CheckFile` | `static ChdResult CheckFile(Stream s, string filename, bool deepCheck, IProgress<ChdProgress>? progress = null, CancellationToken ct = default)` | Verify a standalone CHD. `deepCheck: true` decompresses every hunk and validates hashes; `false` is header-only. Reports progress per hunk when `progress` is supplied. Throws `OperationCanceledException` when cancelled. |
 | `CheckFile` | `static ChdError CheckFile(Stream, string, bool, out uint? version, out byte[]? sha1, out byte[]? md5, IProgress<ChdProgress>? progress = null, CancellationToken ct = default)` | Out-parameter variant. |
@@ -268,7 +268,7 @@ var (altM, altS, altF) = CdRomAddress.LbaToMsfAlt(150); // (0x00, 0x02, 0x00)
 
 ### `ChdError`
 
-The complete 29-value error enum — see [Error Codes](error-codes.md). Every value has a human-readable message via the `GetMessage()` extension:
+The complete 29-value error enum — see [Error Codes](error-codes). Every value has a human-readable message via the `GetMessage()` extension:
 
 ```csharp
 ChdError err = ChdFile.Open("missing.chd", out _);

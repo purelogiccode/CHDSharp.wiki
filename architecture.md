@@ -8,12 +8,12 @@ This page describes the solution layout and the internal design of the library.
 
 | Project | Kind | Purpose |
 |---------|------|---------|
-| `CHDSharpLib` | Library | The CHD reader and encoder (NuGet package `CHDSharp`). Everything in this wiki's API pages lives here. The encoder subsystem (`CHDSharp.Encoder` namespace) creates V5 CHDs from raw binaries and CD images (CUE/GDI/ISO/TOC/NRG) with `chdman`-matched output — CRC16, SHA1, Deflate wrappers, V5 map compressor (`MapCompressor`, `Huffman16_8`), V5 header writer, all 10 writable codecs (zlib/zstd/lzma/huff/flac/cdzl/cdlz/cdzs/cdfl + avhu + none), SELF dedup, delta parents, CHT2/CHGD/GDDD/DVD metadata. 100% pure C#. See [Encoder](encoder.md). |
+| `CHDSharpLib` | Library | The CHD reader and encoder (NuGet package `CHDSharp`). Everything in this wiki's API pages lives here. The encoder subsystem (`CHDSharp.Encoder` namespace) creates V5 CHDs from raw binaries and CD images (CUE/GDI/ISO/TOC/NRG) with `chdman`-matched output — CRC16, SHA1, Deflate wrappers, V5 map compressor (`MapCompressor`, `Huffman16_8`), V5 header writer, all 10 writable codecs (zlib/zstd/lzma/huff/flac/cdzl/cdlz/cdzs/cdfl + avhu + none), SELF dedup, delta parents, CHT2/CHGD/GDDD/DVD metadata. 100% pure C#. See [Encoder](encoder). |
 | `CHDSharpCli` | Console | CLI CHD manager (binary: `CHDSharp`). Full `chdman` subcommand parity. |
-| `CHDSharpTest` | xUnit | Unit + corpus tests (602 tests, 30 CHD fixtures). |
-| `CHDSharpTestGen` | Console | Deterministic corpus generator driving vintage `chdman`/`hdcomp` binaries. |
+| `CHDSharpTest` | xUnit | Unit + corpus tests (4,214 tests per target framework, 30 CHD fixtures). |
+| `CHDSharpTestDataGeneration` | Console | Deterministic corpus generator driving vintage `chdman`/`hdcomp` binaries. |
 | `CHDSharpTester` | WPF | Interactive batch verification, cross-checked against `chdman`. |
-| `CHDSharpEncoderTest` | xUnit | Encoder tests (434) with chdman cross-validation. |
+| `CHDSharpEncoderTest` | xUnit | Encoder tests (451) with chdman cross-validation. |
 | `CHDSharpBattleTest` | Console | Battle harness: 2907/2907 (deterministic) + 3003/3003 (real-world) checks vs `chdman` on CHD corpora. |
 
 
@@ -70,7 +70,7 @@ All projects share versioning and analyzer settings via `Directory.Build.props`.
 - decompressed-block caching for repeated (self-referenced) blocks,
 - CRC16/CRC32 validation after decompression.
 
-**`ChdReaders` / `ChdReadersAVHuff`** — the codec delegates (see [Codecs](codecs.md)).
+**`ChdReaders` / `ChdReadersAVHuff`** — the codec delegates (see [Codecs](codecs)).
 
 **`ChdMetaData`** — walks the metadata linked list (cycle-guarded, 1 MiB entry cap), exposes tags/data/flags, and computes the per-entry hashes used by the combined-SHA1 verification.
 
@@ -153,5 +153,5 @@ The number of workers is `Chd.TaskCount` (default 8, range 1–64); it must be s
 
 - **Reads and writes in one library** — `ChdFile` is a read-only random-access reader, while the encoder subsystem (`CHDSharp.Encoder`, e.g. `ChdEncoder.EncodeRaw`/`EncodeCd`/`Copy`) creates and re-compresses CHDs; both live in the same `CHDSharp` package.
 - **Reusable scratch** — `ChdCodecState` keeps LZMA windows, zstd decompressors, FLAC decoders, and Huffman tables alive across hunks, which is the main reason sequential reads stay fast.
-- **Error contract** — public APIs return `ChdError` codes rather than throwing (exceptions are caught at the `ReadHunk` boundary, logged, and mapped). See [Error Codes](error-codes.md).
+- **Error contract** — public APIs return `ChdError` codes rather than throwing (exceptions are caught at the `ReadHunk` boundary, logged, and mapped). See [Error Codes](error-codes).
 - **Lazy loading** — metadata and tracks are parsed on first access and cached; `Open` stays cheap for header-only callers.

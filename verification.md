@@ -46,7 +46,7 @@ A mismatch at any level produces `Chderrdecompressionerror` (per-hunk CRC) or `C
 
 ## Parallelism and memory
 
-`CheckFile(deepCheck: true)` runs a bounded pipeline (see [Architecture](architecture.md#parallel-verification)):
+`CheckFile(deepCheck: true)` runs a bounded pipeline (see [Architecture](architecture#parallel-verification)):
 
 - **Producer** reads compressed hunks sequentially from the stream.
 - **Workers** (default **8**, configurable via `Chd.TaskCount`, range 1–64) decompress hunks in parallel using pooled buffers.

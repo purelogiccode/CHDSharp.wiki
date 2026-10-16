@@ -84,4 +84,4 @@ if (herr == ChdError.Chderrdecompressionerror)
 }
 ```
 
-See [Troubleshooting](troubleshooting.md) for the common error paths and their causes.
+See [Troubleshooting](troubleshooting) for the common error paths and their causes.

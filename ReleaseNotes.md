@@ -1,5 +1,153 @@
 # CHDSharp Release Notes
 
+## CHDSharp v1.5.0
+
+First release produced end-to-end by GitHub Actions: one tag builds the six platform bundles, creates the GitHub release, publishes the NuGet package, and syncs the wiki and documentation site.
+
+### Release pipeline (`.github/workflows/release.yml`)
+
+Tag-triggered (`v*`), with a guard that fails when the tag does not match `Directory.Build.props`. Three jobs:
+
+- **Bundles & GitHub release** - `scripts/package-release.ps1` publishes the CLI for `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64` as **framework-dependent single-file binaries** (the .NET runtime is not embedded), appends `LICENSE.txt`, `README.md`, `README.txt` and `WhatsNew.md`, zips them as `CHDSharp_<rid>_v<version>.zip`, and attaches them to the GitHub release.
+- **NuGet publish** - packs `CHDSharpLib` and pushes to nuget.org; skips versions that are already published (idempotent re-runs).
+- **Wiki & Pages** - regenerates the wiki pages from `docs/` via `scripts/prepare-wiki.ps1` (including the wiki side menu) and pushes them to the wiki repository; requests a Pages rebuild.
+
+GitHub releases now ship **only the CLI**; the WPF Tester remains source-only.
+
+### Fixed: CLI update check resolves the platform bundle
+
+`VersionCheckService` built the expected release-asset name from the *currently running* version and mapped every OS to `win-*`, so the direct download link could never match (historical assets were also named `CHDSharpCli_...`). It now looks up `CHDSharp_{os}-{arch}_v{releaseVersion}.zip` - the exact names the release ships - and falls back to the releases page when the platform has no bundle.
+
+### Documentation
+
+- The `docs/` folder is deployed twice: as the Jekyll site (GitHub Pages) and as the GitHub wiki, with a shared side-menu structure.
+- Dark theme by default on the documentation site (persisted light/dark toggle).
+
+### Housekeeping
+
+- Test-spawned CLI runs set `CHDSHARP_NO_BUG_REPORTS=1` / `CHDSHARP_NO_TELEMETRY=1` (CI workflow and the test harness), so local full-suite runs no longer file bug reports.
+- Badges (CI, release, NuGet, platform, parity, license) on every README.
+
+### Download
+
+| Bundle | Platform | Architecture |
+|--------|----------|--------------|
+| `CHDSharp_win-x64_v1.5.0.zip` | Windows | x64 |
+| `CHDSharp_win-arm64_v1.5.0.zip` | Windows | ARM64 |
+| `CHDSharp_linux-x64_v1.5.0.zip` | Linux | x64 |
+| `CHDSharp_linux-arm64_v1.5.0.zip` | Linux | ARM64 |
+| `CHDSharp_osx-x64_v1.5.0.zip` | macOS | x64 (Intel) |
+| `CHDSharp_osx-arm64_v1.5.0.zip` | macOS | ARM64 (Apple Silicon) |
+
+Framework-dependent single-file builds; requires the .NET 10 runtime.
+
+### NuGet Package
+
+```
+dotnet add package CHDSharp --version 1.5.0
+```
+
+Targets `net8.0`, `net9.0`, `net10.0`. Pure C# - zero native dependencies.
+
+## CHDSharp v1.4.5
+
+Ports MAME's multisession cue handling (REM SESSION / LEAD-IN / LEAD-OUT / session pregap) — the older IsoBuster/ImgBurn/DiscImageCreator layout rules — so multisession cues that chdman converts produce the same CHD through the built-in encoder.
+
+### Multisession cue parity (IsoBuster / ImgBurn / Redump / DiscImageCreator)
+
+Cues describing more than one session (`REM SESSION n`) carry session lead-out/lead-in times and sometimes a session `REM PREGAP`. MAME's `parse_cue` uses them to lay the image out — the built-in parser previously ignored them, so those cues could be encoded with a different track layout than chdman.
+
+- `CueParser` now parses the REM session extensions; tracks carry `Session`, `LeadIn` and `LeadOut` (MAME's `track_input_info`), and `CdTocFlags.Multisession` mirrors `CD_FLAG_MULTISESSION`.
+- **Single-bin layouts** (IsoBuster/ImgBurn): an absolute `REM LEAD-OUT` trims the session's last track and the inter-session dummy data becomes zero-filled pad frames; the lead-out is rewritten to the duration to the next track.
+- **Multi-bin layouts** (Redump/DiscImageCreator): the standard lead-out (6750 frames for the first session, 2250 afterwards) and lead-in (4500 frames) are synthesized when the cue omits them; a session `REM PREGAP` is folded into the new session's lead-in.
+- The `.img` extension heuristic is replicated: DiscImageCreator images have no dummy data, so the gap stays part of the next track's data.
+- Malformed lead-out values that MAME's math would turn into negative lengths are rejected with a clear `InvalidDataException` instead of being encoded as a silently wrong image.
+- Verified byte-identical to `chdman createcd` for single-bin `.bin`, single-bin `.img` and multi-bin synthetic fixtures (`MultisessionCueChdmanValidationTests`); full suite 451/451.
+
+### NuGet Package
+
+```
+dotnet add package CHDSharp --version 1.4.5
+```
+
+Targets `net8.0`, `net9.0`, `net10.0`. Pure C# - zero native dependencies.
+
+> **NuGet:** published - `dotnet add package CHDSharp --version 1.4.5`.
+
+## CHDSharp v1.4.4
+
+Two field-reported cdrdao/Redump descriptor divergences from MAME fixed; the built-in encoder now converts those files byte-identically to `chdman`.
+
+### Redump multi-cue Dreamcast (`is_gdicue`) parity
+
+A Redump Dreamcast `.cue` stores the single-density and high-density images in one descriptor, separated by `REM SINGLE-DENSITY AREA` / `REM HIGH-DENSITY AREA` comments. MAME's `parse_cue` detects this (`is_gdicue`), moves each track's pregap onto the previous track as a split region, and pads the last single-density track up to LBA 45000; chdman marks the result with `CHGD` GD-ROM metadata. The built-in cue parser ignored the comments, producing a plain-CD TOC with wrong frame counts, logical size and metadata.
+
+- `CueParser` now applies the full `is_gdrom` layout fixups; `CdTrack` carries `SplitFrames` (pregap sectors stored ahead of their own file) and `MulticueArea` (density area).
+- `EncodeCd` reads split frames from the next track's file start without the current track's file offset, keeping the current track's audio swap — exactly like MAME's `chd_cd_compressor::read_data`.
+- Verified on a real *18 Wheeler — American Pro Trucker (USA)* Redump multi-cue (1.19 GB): byte-identical CHD to `chdman createcd` (same SHA-1, same `CHGD` metadata), and `chdman extractcd` on our output restores all three original track files byte-for-byte.
+
+### cdrdao `START` parity
+
+cdrdao emits a bare `START` (no time) in its documented TOC examples. MAME's `parse_toc` tokenizes the missing time as an empty token and `msf_to_frames("")` is 0, so `chdman` converts those files with no pregap. The built-in `TocParser` rejected the line with `Malformed START command: START`, failing every `.toc` that chdman accepts.
+
+- A bare `START` now sets `Pregap = 0` (identical to `START 00:00:00`), matching MAME 0.289's `cdrom.cpp` `parse_toc` exactly.
+- Regression tests pin the parse (`Toc_BareStart_MeansZeroPregap`) and full byte parity with `chdman createcd` for both `START` forms (SHA-256 comparison in `TocParserChdmanValidationTests`).
+
+### Verification status
+
+- `CHDSharpEncoderTest`: 441/441 (parsers, encoder, codec and chdman-validation suites).
+
+### NuGet Package
+
+```
+dotnet add package CHDSharp --version 1.4.4
+```
+
+Targets `net8.0`, `net9.0`, `net10.0`. Pure C# - zero native dependencies.
+
+## CHDSharp v1.4.3
+
+Consolidates all changes since v1.4.2. Closes the partial-tail raw-encode corruption and the last FLAC byte-parity divergence. Battle harness green: **3174/3174 synthetic** vs MAME 0.289.
+
+### Partial-tail raw-encode corruption fix
+
+`EncodeRaw`/`createraw` on inputs of ≥ 513 hunks whose length is not a hunk multiple could produce a self-consistent-but-wrong CHD: stale compression ring-buffer slots from the previous fill cycle leaked into partial final hunks. The fix landed alongside guardrail tests so the class of bug cannot silently return:
+
+- a synthetic partial-tail probe that pins the exact stale-slot bytes,
+- partial-last-hunk unit tests per codec,
+- a resized long-tail case in the battle harness (`raw-encode long-tail x flac/zlib/zstd`).
+
+### FLAC encoder byte parity
+
+The vendored FLAC encoder now matches `chdman` byte-for-byte on the remaining divergence: the fixed-predictor analysis window and the tukey window's `cosf` rounding (native `cosf` semantics replicated). Verified byte-identical on:
+
+- the 7.8 GB *Perfect Dark Zero* XGD2 image (1,912,816 hunks, chdman default codec list),
+- a 100 MB partial-tail slice of the same source,
+- three single-hunk repro cases.
+
+### Byte-parity fixes earlier in the cycle
+
+- Stale work-buffer tail + LZMA match-finder insert parity (raw encode).
+
+### Diagnostics and output
+
+- Detailed decompression-failure messages: hunk index, codec, CRC/truncation reasons.
+- chdman-style progress + speed-meter output.
+
+### Verification status
+
+- `CHDSharpTest`: 12,648/12,648 (436/436 per TFM on net8.0/net9.0/net10.0 → 1,308/1,308 aggregate via the console runners).
+- `CHDSharpEncoderTest`: 1,308/1,308.
+- `CHDSharpBattleTest`: 3174/3174, including `raw-encode long-tail x *` for all three codecs.
+
+### NuGet Package
+
+```
+dotnet add package CHDSharp --version 1.4.3
+```
+
+Targets `net8.0`, `net9.0`, `net10.0`. Pure C# - zero native dependencies.
+
 ## CHDSharp v1.4.2
 
 Final byte-parity gaps closed against MAME 0.289. Battle harness stays green: **2907/2907 synthetic + 3003/3003 real-world checks**.
@@ -83,13 +231,14 @@ Complete `chdman` parity — 16 audited discrepancies (D1–D16) plus EdgeGaps �
 The 43 CD + 3 GD-ROM `extractcd` battleground cases flip from `0/43` to `43/43` parity
 and `disc.bin` sizes match `chdman` (e.g. Akai Shizuku `8,773,030 B`).
 
-### Documented `createcd -c cdzl` compressed-bytes divergence (D3)
+### Documented `createcd -c cdzl` compressed-bytes divergence (D3) — closed in v1.4.3
 
-`cdzl`/`cdfl` on audio-bearing discs can pick different FLAC subframes than MAME's
-native `libFLAC`; the container bytes may differ while Data SHA-1/overall SHA-1 and
-`chdman verify` remain identical. `docs/encoder.md` now carries the caveat and the
-validation table notes that 25/43 `createcd:cdzl` products are byte-identical while the
-remaining 18 are logical-parity only.
+`cdzl`/`cdfl` on audio-bearing discs historically picked different FLAC subframes than
+MAME's native `libFLAC` (container bytes differed while Data SHA-1/overall SHA-1 and
+`chdman verify` stayed identical). v1.4.3 fixed the two root causes — the fixed-predictor
+analysis window and the tukey-window `cosf` rounding — and `createcd`/`copy` with `flac`
+in the codec list is now byte-identical to `chdman` (verified on the 56-file corpus and a
+7.8 GB dual-layer XGD2 image).
 
 ### GD-ROM Redump parity (D12)
 
@@ -175,7 +324,7 @@ of raw and CD images — `chdman create*`, `verify`, `info`, extract parity, and
 encode** checks for every writable codec, plus delta/parent, CD, and A/V laserdisc scenarios.
 The full suite passes **2611/2611 checks** (synthetic corpus); a real-world scan of 56 CHDs
 passes **3003/3003 checks**. It can also scan real-world `*.chd` folders
-(`--real <dir>`) to battle-test any collection. See [Testing](testing.md).
+(`--real <dir>`) to battle-test any collection. See [Testing](testing).
 
 ### Byte-for-byte parity with chdman for all codecs
 

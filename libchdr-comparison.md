@@ -57,7 +57,7 @@ CHDSharp vs the two other independent CHD implementations (chd-rs 0.3.4 and CHDl
 | Native dependencies | **none** (pure C#) | none (pure-Rust crates) | zlib-ng / zstd / lzma / flac | zlib / lzma / flac | zlib (miniz) / LZMA SDK / zstd / dr_flac |
 | Language | C# (.NET 8/9/10) | Rust | C++ | C++ (MAME) | C |
 
-The same table is also in the [repository README](https://github.com/purelogiccode/CHDSharp#library-comparison-chdsharp-vs-chd-rs-vs-chdlite-vs-chdman-vs-libchdr).
+The same table is also in the [repository README](https://github.com/purelogiccode/CHDSharp/blob/main/README.md#library-comparison-chdsharp-vs-chd-rs-vs-chdlite-vs-chdman-vs-libchdr).
 
 ---
 
@@ -94,7 +94,7 @@ The same table is also in the [repository README](https://github.com/purelogicco
 | Classification (cd/dvd/hdd/gd-rom) | ❌ | ✅ |
 | Custom IO (callbacks vs `Stream`) | ✅ core_file callbacks | ✅ `Stream` overloads |
 | Thread-safe logging | ❌ | ✅ `ILoggerFactory` |
-| CHD creation | ❌ (commented out) | ✅ [`CHDSharp.Encoder`](encoder.md) |
+| CHD creation | ❌ (commented out) | ✅ [`CHDSharp.Encoder`](encoder) |
 | Native dependencies | zlib, lzma, flac, zstd | **none** |
 
 ---

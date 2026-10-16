@@ -20,6 +20,10 @@ Install-Package CHDSharp
 
 The package targets `net8.0`, `net9.0`, and `net10.0` and has **no native dependencies**. Every codec — including Zstd and AVHuff — is implemented in managed code and vendored in-repo as pure C# projects, so all codec assemblies ship inside the package. The only runtime NuGet dependency is the optional `Microsoft.Extensions.Logging.Abstractions` logging abstraction (and `System.IO.Hashing` for hashing helpers).
 
+### Prebuilt CLI (no build required)
+
+Every [release](https://github.com/purelogiccode/CHDSharp/releases/latest) attaches six CLI bundles — `CHDSharp_<os>-<arch>_v<version>.zip` for Windows, Linux and macOS on x64 and ARM64. Each bundle is a framework-dependent **single-file** binary (`CHDSharp` / `CHDSharp.exe`) alongside `LICENSE.txt`, `README.md`, `README.txt` and `WhatsNew.md`, and requires the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0). On Linux/macOS run `chmod +x CHDSharp` if the binary is not executable after unzipping.
+
 ### From source
 
 ```bash
@@ -28,7 +32,7 @@ cd CHDSharp
 dotnet build -c Release
 ```
 
-See [Building](building.md) for the full build, pack, and publish workflow.
+See [Building](building) for the full build, pack, and publish workflow.
 
 ---
 
@@ -155,7 +159,7 @@ using (chd)
 }
 ```
 
-See [Extraction](extraction.md) for details.
+See [Extraction](extraction) for details.
 
 ---
 
@@ -188,8 +192,8 @@ Run `CHDSharp help` for the full command list, or `CHDSharp help <command>` for 
 
 ## 6. Next steps
 
-- Read the [API Reference](api-reference.md) for every member.
-- Learn how the format works in the [CHD Format Reference](chd-format.md).
-- Understand verification semantics in [Verification](verification.md).
-- Handle differential CHDs with [Parent/Child CHDs](parent-child-chds.md).
-- Create CHDs with the [Encoder](encoder.md).
+- Read the [API Reference](api-reference) for every member.
+- Learn how the format works in the [CHD Format Reference](chd-format).
+- Understand verification semantics in [Verification](verification).
+- Handle differential CHDs with [Parent/Child CHDs](parent-child-chds).
+- Create CHDs with the [Encoder](encoder).

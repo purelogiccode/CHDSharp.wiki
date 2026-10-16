@@ -83,7 +83,7 @@ chd.GetMetadata("CHT2", 1, out var track2);
 
 ### Flags
 
-`ChdMetadataEntry.Flags` exposes the header flags byte. Bit 0 (`CHD_MDFLAGS_CHECKSUM`) marks entries that participate in the combined-SHA1 verification (see [Verification](verification.md)).
+`ChdMetadataEntry.Flags` exposes the header flags byte. Bit 0 (`CHD_MDFLAGS_CHECKSUM`) marks entries that participate in the combined-SHA1 verification (see [Verification](verification)).
 
 ---
 

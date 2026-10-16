@@ -2,7 +2,7 @@
 
 > **Source:** This page is the audited and expanded form of [`References/CHDInfo.md`](https://github.com/purelogiccode/CHDSharp/blob/main/References/CHDInfo.md), which was derived from the MAME 0.289 sources (`References/mame-mame0289/src/lib/util/chd.{h,cpp,codec.*}`) and cross-checked against CHDSharp's reader (`CHDSharpLib/CHDHeaders.cs:13`, `CHDSharpLib/CHDBlockRead.cs`, `CHDSharpLib/CHDMetaData.cs`) and encoder (`CHDSharpLib/Encoder/MapCompressor.cs`, `CHDSharpLib/Encoder/Huffman16_8.cs`). Audit notes are inline as **⚠ Correction**.
 
-For the concise on-disk format, see [CHD Format Reference](chd-format.md). For codec internals, see [Codecs](codecs.md). For the write path, see [Encoder](encoder.md).
+For the concise on-disk format, see [CHD Format Reference](chd-format). For codec internals, see [Codecs](codecs). For the write path, see [Encoder](encoder).
 
 ---
 
@@ -171,7 +171,7 @@ All multi-byte values on disk are **big-endian**. The file starts with the magic
 |-----|------|-------------|
 | `avhu` | A/V Huffman | Laserdisc A/V: audio = FLAC or delta-Huffman, video = delta-RLE + Huffman (`CHDReadersAVHuff.cs`, `AvHuffCodec.cs`) |
 
-See [Codecs](codecs.md) for CHDSharp's delegate table (`CHDReaders.cs:FindBlockReaders`) and per-codec notes.
+See [Codecs](codecs) for CHDSharp's delegate table (`CHDReaders.cs:FindBlockReaders`) and per-codec notes.
 
 ---
 
@@ -280,7 +280,7 @@ After the type stream, for each hunk in order:
 
 ### Step 4 — Bitstream buffer quirk (small maps)
 
-MAME sizes the buffer as `(8*16 + (12 + max(lengthbits+16, hunkbits, parentunitbits)) * hunkcount) / 8 + 1` **including** the 16-byte header (`chd.cpp:2176`). For tiny `hunkcount` this is smaller than `tree_rle + encoded types + auxiliary bits`. MAME's `bitstream_out` silently drops whole trailing bytes while `flush()` still counts them toward `length`; dropped bytes read back as zeroes, so when a dropped byte is non-zero the stored map's header CRC16 no longer matches and the file is unreadable — even by `chdman` (reproducible with a single-hunk `createraw -hs 65536` over random data). CHDSharp's `MapCompressor.cs` replicates the allocation and byte-accurate clipping when the result is well-formed, and falls back to a full-size buffer when clipping would corrupt the map. See [chd-format.md §4](chd-format.md#v5-compressed-map) and `MapCompressorTests.cs`.
+MAME sizes the buffer as `(8*16 + (12 + max(lengthbits+16, hunkbits, parentunitbits)) * hunkcount) / 8 + 1` **including** the 16-byte header (`chd.cpp:2176`). For tiny `hunkcount` this is smaller than `tree_rle + encoded types + auxiliary bits`. MAME's `bitstream_out` silently drops whole trailing bytes while `flush()` still counts them toward `length`; dropped bytes read back as zeroes, so when a dropped byte is non-zero the stored map's header CRC16 no longer matches and the file is unreadable — even by `chdman` (reproducible with a single-hunk `createraw -hs 65536` over random data). CHDSharp's `MapCompressor.cs` replicates the allocation and byte-accurate clipping when the result is well-formed, and falls back to a full-size buffer when clipping would corrupt the map. See [chd-format.md §4](chd-format#v5-compressed-map) and `MapCompressorTests.cs`.
 
 ### Step 5 — Header + CRC
 
@@ -354,7 +354,7 @@ CHDSharp's reader validates `CRC16`/`CRC32` after decompression unless `NO_CRC` 
 - **Unaligned PARENT reads:** when `unit % units_per_hunk != 0`, CHDSharp stitches two parent hunks (tail of hunk N + head of N+1, `CHDBlockRead.cs` unit-based path).
 - When a `PARENT` entry is encountered and no parent was supplied, CHDSharp returns `Chderrrequiresparent` (`CHD.cs`). If the supplied parent's `sha1`/`rawsha1` doesn't match `parentsha1`, it returns `Chderrinvalidparent` (`CHDHeaders.cs:ValidateParent`).
 
-See [Parent/Child CHDs](parent-child-chds.md).
+See [Parent/Child CHDs](parent-child-chds).
 
 ---
 
