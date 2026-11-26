@@ -5,9 +5,10 @@
 [![Dependabot](https://img.shields.io/badge/dependabot-enabled-brightgreen?logo=dependabot)](https://github.com/purelogiccode/CHDSharp/blob/main/.github/dependabot.yml)
 [![GitHub issues](https://img.shields.io/github/issues/purelogiccode/CHDSharp)](https://github.com/purelogiccode/CHDSharp/issues)
 [![Last commit](https://img.shields.io/github/last-commit/purelogiccode/CHDSharp)](https://github.com/purelogiccode/CHDSharp/commits/main)
-[![NuGet](https://img.shields.io/nuget/v/CHDSharp?color=blue)](https://www.nuget.org/packages/CHDSharp/)
+[![NuGet CHDSharp](https://img.shields.io/nuget/v/CHDSharp?label=nuget%20chdsharp&color=blue)](https://www.nuget.org/packages/CHDSharp/)
+[![NuGet CHDSharp.Cli](https://img.shields.io/nuget/v/CHDSharp.Cli?label=nuget%20chdsharp.cli&color=blue)](https://www.nuget.org/packages/CHDSharp.Cli/)
 [![NuGet Downloads](https://img.shields.io/nuget/dt/CHDSharp?color=blue)](https://www.nuget.org/packages/CHDSharp/)
-[![.NET](https://img.shields.io/badge/.NET-8.0_|_9.0_|_10.0-blueviolet)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-8.0_|_9.0_|_10.0_|_11.0-blueviolet)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/platform-Windows_|_Linux_|_macOS-lightgrey)](building)
 [![chdman parity](https://img.shields.io/badge/chdman%20parity-100%25%20byte--identical-brightgreen)](chdman-parity)
 [![License](https://img.shields.io/badge/license-MIT_%2B_LGPL--2.1_component-blue)](https://github.com/purelogiccode/CHDSharp/blob/main/LICENSE.txt)
@@ -37,6 +38,7 @@ CHDSharp is a pure C# implementation that reads and writes every CHD version wit
 | | |
 |---|---|
 | Package | [`CHDSharp`](https://www.nuget.org/packages/CHDSharp/) |
+| CLI | [`CHDSharp.Cli`](https://www.nuget.org/packages/CHDSharp.Cli/) .NET tool (`chdsharp`) or platform bundle |
 | Targets | `net8.0`, `net9.0`, `net10.0`, `net11.0` |
 | CLI bundles | `.zip` (Windows), `.tar.gz` (Linux), `.dmg` (macOS) |
 | Format versions | CHD V1 – V5 (read & write) |
@@ -54,7 +56,7 @@ CHDSharp is a pure C# implementation that reads and writes every CHD version wit
 | Page | Description |
 |------|-------------|
 | [Getting Started](getting-started) | Install the package, write your first program, tour the CLI. |
-| [Building](building) | Build the solution, run the analyzer/inspection gates, create the NuGet package, publish the CLI. |
+| [Building](building) | Build the solution, run the analyzer/inspection gates, create the NuGet packages, publish the CLI. |
 
 ### Format & internals
 
